@@ -3,212 +3,369 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Timed Exam Portal</title>
+  <title>Form Timer &amp; Limiter — Timed Exams for Google Forms</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { background: #f3f4f6; color: #111827; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
-
-    /* Start / Lock Card */
-    .overlay {
-      position: fixed; inset: 0; background: #f3f4f6;
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999;
+    :root {
+      --bg-beige: #F4EFE6;
+      --bg-cream: #FAF7F2;
+      --tan: #C4A47C;
+      --tan-dark: #9E7E57;
+      --ink: #111111;
+      --ink-muted: #5C564E;
+      --border-tan: #DFD5C5;
     }
-    .card {
-      background: #fff; max-width: 480px; width: 100%; border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.08); padding: 28px; text-align: center;
-    }
-    .card h1 { font-size: 22px; margin-bottom: 8px; }
-    .card p { font-size: 14px; color: #4b5563; margin-bottom: 18px; }
-    .rules {
-      text-align: left; background: #f9fafb; border: 1px solid #e5e7eb;
-      border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; font-size: 13.5px; color: #374151;
-    }
-    .rules li { margin-bottom: 6px; line-height: 1.45; }
-    .rules li.important { color: #b91c1c; font-weight: 600; }
-    .btn {
-      width: 100%; background: #2563eb; color: #fff; border: none; border-radius: 8px;
-      padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
-    }
-    .btn:disabled { background: #93c5fd; cursor: not-allowed; }
-    .btn:hover:not(:disabled) { background: #1d4ed8; }
-
-    /* Top Bar */
-    .topbar {
-      height: 54px; background: #1a73e8; color: #fff; display: flex;
-      align-items: center; justify-content: space-between; padding: 0 18px; flex-shrink: 0;
-    }
-    .title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .badges { display: flex; align-items: center; gap: 10px; }
-    .badge {
-      background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
-    }
-    .timer-badge {
-      background: #fff; color: #1a73e8; padding: 5px 14px; border-radius: 6px;
-      font-size: 15px; font-weight: 700; min-width: 72px; text-align: center;
-    }
-    .timer-badge.warning {
-      background: #dc2626; color: #fff; animation: blink 1s infinite;
-    }
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.65; }
-    }
-
-    /* Reminder Bar for last 5 minutes */
-    .reminder-bar {
-      display: none; background: #fef2f2; color: #b91c1c; text-align: center;
-      font-size: 13px; font-weight: 600; padding: 6px 12px; border-bottom: 1px solid #fecaca;
-    }
-
-    iframe { flex: 1; width: 100%; border: none; background: #fff; }
-    .error-text { color: #dc2626; font-weight: 600; }
+    * { box-sizing: border-box; font-family: 'DM Sans', -apple-system, sans-serif; }
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    html { scroll-behavior: smooth; }
+    body { background-color: var(--bg-beige); color: var(--ink); }
+    .blink-warn { animation: blink 1s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] summary svg { transform: rotate(180deg); }
   </style>
 </head>
-<body>
+<body class="antialiased selection:bg-[#111111] selection:text-[#F4EFE6]">
 
-  <!-- Start Screen -->
-  <div id="startOverlay" class="overlay">
-    <div class="card">
-      <h1 id="examTitle">Online Timed Assessment</h1>
-      <p id="examSubtitle">Please read the rules carefully before starting.</p>
-      <ul class="rules">
-        <li>Exam will open in <strong>Fullscreen mode</strong>.</li>
-        <li>Switching tabs or minimizing the window is recorded.</li>
-        <li>Copy, paste, and right-click are disabled.</li>
-        <li>Form locks automatically when the timer reaches 00:00.</li>
-        <li class="important">⚠️ Please click the <strong>Submit</strong> button before the timer reaches 00:00. Forms are not auto-submitted when time runs out.</li>
-      </ul>
-      <button id="startBtn" class="btn">Start Exam Now</button>
-    </div>
+  <!-- ========================================================= -->
+  <!-- 1. LANDING PAGE (Beige / Tan / Black Editorial Style)     -->
+  <!-- ========================================================= -->
+  <div id="landingPage" class="hidden min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-50 bg-[#F4EFE6]/90 backdrop-blur-md border-b border-[#DFD5C5]">
+      <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <a href="#" class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-[#111111] text-[#F4EFE6] flex items-center justify-center">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 2.5M9 2h6"></path>
+            </svg>
+          </div>
+          <span class="font-serif-display font-semibold text-[#111111] text-lg tracking-tight">Form Timer &amp; Limiter</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-8 text-[13px] font-medium uppercase tracking-wider text-[#5C564E]">
+          <a href="#features" class="hover:text-[#111111] transition">Features</a>
+          <a href="#how-it-works" class="hover:text-[#111111] transition">Process</a>
+          <a href="#pricing" class="hover:text-[#111111] transition">Pricing</a>
+          <a href="privacy.html" class="hover:text-[#111111] transition">Privacy</a>
+        </nav>
+
+        <a href="#pricing" class="bg-[#111111] hover:bg-[#9E7E57] text-[#F4EFE6] text-xs font-semibold uppercase tracking-wider px-5 py-2.5 rounded-full transition-colors">
+          Get Pro
+        </a>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="max-w-6xl mx-auto px-6 pt-16 pb-20 md:pt-24 md:pb-24 w-full">
+      <div class="grid lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-7">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#C4A47C] text-[#7A5F3E] text-[11px] font-semibold uppercase tracking-[0.14em] mb-6 bg-[#FAF7F2]">
+            Google Forms™ Add-on • Zero Student Login
+          </div>
+          <h1 class="font-serif-display text-4xl sm:text-5xl md:text-[62px] font-semibold text-[#111111] leading-[1.06] tracking-tight mb-6">
+            Timed exams, <span class="italic text-[#9E7E57]">effortlessly</span> inside Google Forms.
+          </h1>
+          <p class="text-base sm:text-lg text-[#5C564E] leading-relaxed max-w-xl mb-9">
+            Add countdown timers, fullscreen enforcement, tab-switch anti-cheat, and automatic response or date cutoffs—designed for educators, institutes, and HR teams.
+          </p>
+          <div class="flex flex-wrap items-center gap-4">
+            <a href="#pricing" class="bg-[#111111] hover:bg-[#2B2824] text-[#F4EFE6] text-sm font-semibold px-7 py-3.5 rounded-full transition">
+              Upgrade to Pro — $30/yr
+            </a>
+            <a href="#how-it-works" class="border border-[#111111] hover:bg-[#111111] hover:text-[#F4EFE6] text-[#111111] text-sm font-semibold px-7 py-3.5 rounded-full transition">
+              How it works
+            </a>
+          </div>
+        </div>
+
+        <!-- Editorial Preview Card -->
+        <div class="lg:col-span-5">
+          <div class="bg-[#111111] text-[#F4EFE6] rounded-3xl p-6 sm:p-7 shadow-2xl shadow-[#111111]/15 border border-[#2C2A26]">
+            <div class="flex items-center justify-between pb-4 border-b border-white/15 mb-5">
+              <span class="text-xs uppercase tracking-[0.15em] text-[#C4A47C] font-semibold">Live Exam View</span>
+              <span class="bg-[#C4A47C] text-[#111111] text-sm font-bold px-3 py-1 rounded-full tabular-nums">24:58</span>
+            </div>
+            <div class="space-y-4">
+              <div class="bg-[#FAF7F2] text-[#111111] rounded-2xl p-4">
+                <div class="text-[11px] uppercase tracking-wider text-[#9E7E57] font-semibold mb-1">Active Session</div>
+                <div class="font-serif-display text-lg font-semibold">Physics Mid-Term Test</div>
+                <div class="mt-3 flex items-center justify-between text-xs text-[#5C564E] pt-3 border-t border-[#DFD5C5]">
+                  <span>Fullscreen: On</span>
+                  <span class="font-semibold text-[#111111]">Tab Switches: 0/3</span>
+                </div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4 text-xs text-[#DFD5C5] leading-relaxed">
+                Copy, paste, and right-click are disabled. The form locks automatically when the timer reaches 00:00.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thin Editorial Divider -->
+    <div class="max-w-6xl mx-auto px-6 w-full"><div class="h-px bg-[#DFD5C5]"></div></div>
+
+    <!-- Features Section -->
+    <section id="features" class="max-w-6xl mx-auto px-6 py-20 w-full">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <div>
+          <div class="text-xs uppercase tracking-[0.16em] text-[#9E7E57] font-semibold mb-2">Core Capabilities</div>
+          <h2 class="font-serif-display text-3xl sm:text-4xl font-semibold text-[#111111]">Built for fair assessments</h2>
+        </div>
+        <p class="text-sm text-[#5C564E] max-w-md">Everything Google Forms lacks for timed exams—wrapped in a calm, distraction-free interface.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-[#FAF7F2] border border-[#DFD5C5] rounded-2xl p-7">
+          <div class="font-serif-display text-2xl text-[#9E7E57] mb-4">01</div>
+          <h3 class="font-serif-display text-xl font-semibold text-[#111111] mb-2">Countdown &amp; Auto-Lock</h3>
+          <p class="text-sm text-[#5C564E] leading-relaxed">Set custom exam durations in minutes. A sticky timer alerts students in the final minutes and closes the portal at 00:00.</p>
+        </div>
+        <div class="bg-[#FAF7F2] border border-[#DFD5C5] rounded-2xl p-7">
+          <div class="font-serif-display text-2xl text-[#9E7E57] mb-4">02</div>
+          <h3 class="font-serif-display text-xl font-semibold text-[#111111] mb-2">Tab-Switch Protection</h3>
+          <p class="text-sm text-[#5C564E] leading-relaxed">Enforces fullscreen mode, blocks copy-paste shortcuts, and terminates the session if tab switches exceed your limit.</p>
+        </div>
+        <div class="bg-[#FAF7F2] border border-[#DFD5C5] rounded-2xl p-7">
+          <div class="font-serif-display text-2xl text-[#9E7E57] mb-4">03</div>
+          <h3 class="font-serif-display text-xl font-semibold text-[#111111] mb-2">Response &amp; Date Limiter</h3>
+          <p class="text-sm text-[#5C564E] leading-relaxed">Automatically stop accepting Google Form responses after a maximum response count or a scheduled date and time.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works (Dark Contrast Band) -->
+    <section id="how-it-works" class="bg-[#111111] text-[#F4EFE6] py-20 w-full">
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="mb-12">
+          <div class="text-xs uppercase tracking-[0.16em] text-[#C4A47C] font-semibold mb-2">How It Works</div>
+          <h2 class="font-serif-display text-3xl sm:text-4xl font-semibold">Live in three simple steps</h2>
+        </div>
+        <div class="grid md:grid-cols-3 gap-8">
+          <div class="border-t border-[#C4A47C]/40 pt-5">
+            <div class="text-xs font-semibold uppercase tracking-widest text-[#C4A47C] mb-3">Step 01</div>
+            <h3 class="font-serif-display text-xl font-medium mb-2">Open Google Form</h3>
+            <p class="text-sm text-[#BFB7AA] leading-relaxed">Publish your form and launch Form Timer &amp; Limiter from the Extensions menu.</p>
+          </div>
+          <div class="border-t border-[#C4A47C]/40 pt-5">
+            <div class="text-xs font-semibold uppercase tracking-widest text-[#C4A47C] mb-3">Step 02</div>
+            <h3 class="font-serif-display text-xl font-medium mb-2">Configure Rules</h3>
+            <p class="text-sm text-[#BFB7AA] leading-relaxed">Set your exam duration, allowed tab switches, and optional auto-close limits.</p>
+          </div>
+          <div class="border-t border-[#C4A47C]/40 pt-5">
+            <div class="text-xs font-semibold uppercase tracking-widest text-[#C4A47C] mb-3">Step 03</div>
+            <h3 class="font-serif-display text-xl font-medium mb-2">Share Exam Link</h3>
+            <p class="text-sm text-[#BFB7AA] leading-relaxed">Send the generated link to students via WhatsApp, email, or Classroom. No login needed.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing" class="max-w-5xl mx-auto px-6 py-24 w-full">
+      <div class="text-center max-w-xl mx-auto mb-14">
+        <div class="text-xs uppercase tracking-[0.16em] text-[#9E7E57] font-semibold mb-2">Pricing</div>
+        <h2 class="font-serif-display text-3xl sm:text-4xl font-semibold text-[#111111] mb-3">Simple, flat yearly pricing</h2>
+        <p class="text-sm text-[#5C564E]">No per-student credits. One license covers your entire year.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+        <!-- Starter -->
+        <div class="bg-[#FAF7F2] border border-[#DFD5C5] rounded-3xl p-8 flex flex-col justify-between">
+          <div>
+            <h3 class="font-serif-display text-xl font-semibold text-[#111111]">Starter</h3>
+            <p class="text-xs text-[#5C564E] mt-1">For quick classroom tests.</p>
+            <div class="my-6 flex items-baseline gap-1.5">
+              <span class="font-serif-display text-5xl font-semibold text-[#111111]">$0</span>
+              <span class="text-xs uppercase tracking-wider text-[#5C564E]">/ forever</span>
+            </div>
+            <ul class="space-y-3 text-sm text-[#3F3A34] mb-8">
+              <li>— Timed exam portal links</li>
+              <li>— Fullscreen &amp; tab-switch lock</li>
+              <li>— Copy, paste &amp; right-click block</li>
+              <li>— Up to 50 responses limit</li>
+            </ul>
+          </div>
+          <div class="text-center py-3 rounded-full border border-[#C4A47C] text-[#111111] text-xs font-semibold uppercase tracking-wider">
+            Included Free
+          </div>
+        </div>
+
+        <!-- Pro -->
+        <div class="bg-[#111111] text-[#F4EFE6] rounded-3xl p-8 flex flex-col justify-between relative shadow-xl">
+          <span class="absolute top-6 right-6 bg-[#C4A47C] text-[#111111] text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">
+            Most Popular
+          </span>
+          <div>
+            <h3 class="font-serif-display text-xl font-semibold">Pro License</h3>
+            <p class="text-xs text-[#BFB7AA] mt-1">For schools, coaching &amp; HR.</p>
+            <div class="my-6 flex items-baseline gap-1.5">
+              <span class="font-serif-display text-5xl font-semibold">$30</span>
+              <span class="text-xs uppercase tracking-wider text-[#BFB7AA]">/ year</span>
+            </div>
+            <ul class="space-y-3 text-sm text-[#E5DDD0] mb-8">
+              <li>— Everything in Starter</li>
+              <li>— Unlimited response limits</li>
+              <li>— Auto-close by date &amp; time</li>
+              <li>— Instant Gumroad license key</li>
+            </ul>
+          </div>
+          <!-- Gumroad product URL yahan paste karna -->
+          <a href="https://gumroad.com" target="_blank" rel="noopener noreferrer" class="block text-center py-3.5 rounded-full bg-[#C4A47C] hover:bg-[#D5B892] text-[#111111] text-xs font-bold uppercase tracking-wider transition">
+            Buy Pro License — $30/yr
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-[#DFD5C5] bg-[#FAF7F2] py-10 px-6">
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#5C564E]">
+        <div>&copy; 2027 Form Timer &amp; Limiter. Google Forms™ is a trademark of Google LLC.</div>
+        <div class="flex items-center gap-6">
+          <a href="privacy.html" class="hover:text-[#111111] transition font-medium">Privacy Policy</a>
+          <a href="mailto:manjeshkns754@gmail.com" class="hover:text-[#111111] transition font-medium">Support</a>
+        </div>
+      </div>
+    </footer>
   </div>
 
-  <!-- Lock / End Screen -->
-  <div id="lockOverlay" class="overlay" style="display: none;">
-    <div class="card">
-      <h1 id="lockTitle" class="error-text">Exam Ended</h1>
-      <p id="lockMessage">Your session has been closed.</p>
+  <!-- ========================================================= -->
+  <!-- 2. TIMED EXAM PORTAL (Shown when ?form=... is present)    -->
+  <!-- ========================================================= -->
+  <div id="examPortal" class="hidden h-screen overflow-hidden flex flex-col bg-[#F4EFE6]">
+    <div id="startOverlay" class="fixed inset-0 bg-[#F4EFE6] flex items-center justify-center p-4 z-50">
+      <div class="bg-[#FAF7F2] max-w-md w-full rounded-3xl shadow-xl border border-[#DFD5C5] p-8 text-center">
+        <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9E7E57] mb-2">Timed Assessment</div>
+        <h1 id="examTitle" class="font-serif-display text-2xl font-semibold text-[#111111] mb-2">Online Timed Assessment</h1>
+        <p class="text-xs text-[#5C564E] mb-6">Please review the instructions before beginning.</p>
+        <ul class="text-left bg-[#F4EFE6] border border-[#DFD5C5] rounded-2xl p-4 space-y-2.5 text-[13px] text-[#3F3A34] mb-6">
+          <li>• Opens in <strong>Fullscreen mode</strong>.</li>
+          <li>• Switching tabs or minimizing is recorded.</li>
+          <li>• Copy, paste, and right-click are disabled.</li>
+          <li>• Locks automatically at 00:00.</li>
+          <li class="text-red-800 font-semibold">• Click <strong>Submit</strong> before 00:00. Forms are not auto-submitted.</li>
+        </ul>
+        <button id="startBtn" class="w-full bg-[#111111] hover:bg-[#9E7E57] text-[#F4EFE6] text-xs font-semibold uppercase tracking-widest py-3.5 rounded-full transition cursor-pointer">
+          Start Exam Now
+        </button>
+      </div>
     </div>
-  </div>
 
-  <!-- Main Exam UI -->
-  <div class="topbar">
-    <div id="topTitle" class="title">Timed Assessment</div>
-    <div class="badges">
-      <div id="switchBadge" class="badge">Tab Switches: 0/3</div>
-      <div id="timerBadge" class="timer-badge">30:00</div>
+    <div id="lockOverlay" class="hidden fixed inset-0 bg-[#F4EFE6] flex items-center justify-center p-4 z-50">
+      <div class="bg-[#FAF7F2] max-w-md w-full rounded-3xl shadow-xl border border-[#DFD5C5] p-8 text-center">
+        <h1 id="lockTitle" class="font-serif-display text-2xl font-semibold text-[#111111] mb-2">Exam Ended</h1>
+        <p id="lockMessage" class="text-sm text-[#5C564E]">Your session has been closed.</p>
+      </div>
     </div>
+
+    <div class="h-14 bg-[#111111] text-[#F4EFE6] px-5 flex items-center justify-between shrink-0">
+      <div id="topTitle" class="font-serif-display font-medium text-base truncate pr-4">Timed Assessment</div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div id="switchBadge" class="border border-white/25 px-3 py-1 rounded-full text-xs font-medium">Tab Switches: 0/3</div>
+        <div id="timerBadge" class="bg-[#C4A47C] text-[#111111] px-3.5 py-1 rounded-full text-sm font-bold min-w-[70px] text-center tabular-nums">30:00</div>
+      </div>
+    </div>
+    <div id="reminderBar" class="hidden bg-red-50 text-red-800 border-b border-red-200 text-center text-xs font-semibold py-1.5 px-3">
+      Time is almost up! Click the <strong>Submit</strong> button inside the form before the timer reaches 00:00.
+    </div>
+    <iframe id="formFrame" title="Google Form" class="flex-1 w-full border-0 bg-white"></iframe>
   </div>
-  <div id="reminderBar" class="reminder-bar">
-    ⚠️ Time is almost up! Please click the <strong>Submit</strong> button inside the form before the timer hits 00:00.
-  </div>
-  <iframe id="formFrame" title="Google Form"></iframe>
 
   <script>
     const params = new URLSearchParams(window.location.search);
     const formUrl = params.get("form");
-    const durationMins = parseInt(params.get("time") || "30", 10);
-    const maxSwitches = parseInt(params.get("switches") || "3", 10);
-    const examTitle = params.get("title") || "Online Timed Assessment";
-
-    const startOverlay = document.getElementById("startOverlay");
-    const lockOverlay = document.getElementById("lockOverlay");
-    const lockTitle = document.getElementById("lockTitle");
-    const lockMessage = document.getElementById("lockMessage");
-    const startBtn = document.getElementById("startBtn");
-    const formFrame = document.getElementById("formFrame");
-    const timerBadge = document.getElementById("timerBadge");
-    const switchBadge = document.getElementById("switchBadge");
-    const reminderBar = document.getElementById("reminderBar");
-
-    document.getElementById("examTitle").innerText = examTitle;
-    document.getElementById("topTitle").innerText = examTitle;
-    switchBadge.innerText = `Tab Switches: 0/${maxSwitches}`;
-
-    let timeLeft = durationMins * 60;
-    let switchCount = 0;
-    let timerInterval = null;
-    let examActive = false;
-
-    function formatTime(secs) {
-      const m = Math.floor(secs / 60).toString().padStart(2, "0");
-      const s = (secs % 60).toString().padStart(2, "0");
-      return `${m}:${s}`;
-    }
-
-    timerBadge.innerText = formatTime(timeLeft);
 
     if (!formUrl) {
-      document.getElementById("examSubtitle").innerText = "Invalid exam link. Missing Google Form URL.";
-      startBtn.disabled = true;
-    }
+      document.getElementById("landingPage").classList.remove("hidden");
+    } else {
+      document.getElementById("examPortal").classList.remove("hidden");
+      const durationMins = parseInt(params.get("time") || "30", 10);
+      const maxSwitches = parseInt(params.get("switches") || "3", 10);
+      const examTitle = params.get("title") || "Online Timed Assessment";
 
-    function lockExam(title, msg) {
-      examActive = false;
-      clearInterval(timerInterval);
-      formFrame.src = "about:blank";
-      lockTitle.innerText = title;
-      lockMessage.innerText = msg;
-      lockOverlay.style.display = "flex";
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
+      const startOverlay = document.getElementById("startOverlay");
+      const lockOverlay = document.getElementById("lockOverlay");
+      const lockTitle = document.getElementById("lockTitle");
+      const lockMessage = document.getElementById("lockMessage");
+      const startBtn = document.getElementById("startBtn");
+      const formFrame = document.getElementById("formFrame");
+      const timerBadge = document.getElementById("timerBadge");
+      const switchBadge = document.getElementById("switchBadge");
+      const reminderBar = document.getElementById("reminderBar");
+
+      document.getElementById("examTitle").innerText = examTitle;
+      document.getElementById("topTitle").innerText = examTitle;
+      switchBadge.innerText = `Tab Switches: 0/${maxSwitches}`;
+
+      let timeLeft = durationMins * 60;
+      let switchCount = 0;
+      let timerInterval = null;
+      let examActive = false;
+
+      function formatTime(secs) {
+        const m = Math.floor(secs / 60).toString().padStart(2, "0");
+        const s = (secs % 60).toString().padStart(2, "0");
+        return `${m}:${s}`;
       }
-    }
+      timerBadge.innerText = formatTime(timeLeft);
 
-    function startTimer() {
-      timerInterval = setInterval(() => {
-        timeLeft--;
-        timerBadge.innerText = formatTime(Math.max(timeLeft, 0));
+      function lockExam(title, msg) {
+        examActive = false;
+        clearInterval(timerInterval);
+        formFrame.src = "about:blank";
+        lockTitle.innerText = title;
+        lockMessage.innerText = msg;
+        lockOverlay.classList.remove("hidden");
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      }
 
-        // Show warning + blinking red timer in last 5 minutes (or last 60s for short tests)
-        const warnThreshold = Math.min(300, Math.floor((durationMins * 60) / 3) || 60);
-        if (timeLeft <= warnThreshold && timeLeft > 0) {
-          timerBadge.classList.add("warning");
-          reminderBar.style.display = "block";
+      function startTimer() {
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          timerBadge.innerText = formatTime(Math.max(timeLeft, 0));
+          const warnThreshold = Math.min(300, Math.floor((durationMins * 60) / 3) || 60);
+          if (timeLeft <= warnThreshold && timeLeft > 0) {
+            timerBadge.className = "bg-red-600 text-white px-3.5 py-1 rounded-full text-sm font-bold min-w-[70px] text-center tabular-nums blink-warn";
+            reminderBar.classList.remove("hidden");
+          }
+          if (timeLeft <= 0) {
+            lockExam("Time's Up!", "The exam timer has reached 00:00 and the form has been closed.");
+          }
+        }, 1000);
+      }
+
+      function recordSwitch() {
+        if (!examActive) return;
+        switchCount++;
+        switchBadge.innerText = `Tab Switches: ${switchCount}/${maxSwitches}`;
+        if (switchCount >= maxSwitches) {
+          lockExam("Exam Locked (Rule Violation)", `You exceeded the maximum allowed tab switches (${maxSwitches}). Your session has been terminated.`);
         }
-
-        if (timeLeft <= 0) {
-          lockExam("Time's Up!", "The exam timer has reached 00:00 and the form has been closed.");
-        }
-      }, 1000);
-    }
-
-    function recordSwitch() {
-      if (!examActive) return;
-      switchCount++;
-      switchBadge.innerText = `Tab Switches: ${switchCount}/${maxSwitches}`;
-      if (switchCount >= maxSwitches) {
-        lockExam(
-          "Exam Locked (Rule Violation)",
-          `You exceeded the maximum allowed tab switches (${maxSwitches}). Your session has been terminated.`
-        );
       }
-    }
 
-    startBtn.addEventListener("click", () => {
-      if (!formUrl) return;
-      examActive = true;
-      startOverlay.style.display = "none";
-      formFrame.src = formUrl;
-      if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-      startTimer();
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) recordSwitch();
-    });
-
-    window.addEventListener("blur", () => {
-      if (examActive) recordSwitch();
-    });
-
-    // Block copy, paste, right-click
-    ["contextmenu", "copy", "paste", "cut"].forEach(evt => {
-      document.addEventListener(evt, e => {
-        if (examActive) e.preventDefault();
+      startBtn.addEventListener("click", () => {
+        examActive = true;
+        startOverlay.classList.add("hidden");
+        formFrame.src = formUrl;
+        if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+        startTimer();
       });
-    });
+
+      document.addEventListener("visibilitychange", () => { if (document.hidden) recordSwitch(); });
+      window.addEventListener("blur", () => { if (examActive) recordSwitch(); });
+      ["contextmenu", "copy", "paste", "cut"].forEach(evt => {
+        document.addEventListener(evt, e => { if (examActive) e.preventDefault(); });
+      });
+    }
   </script>
 </body>
 </html>
