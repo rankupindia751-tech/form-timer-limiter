@@ -5,298 +5,209 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Timed Exam Portal</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f1f3f4;
-      color: #202124;
-      overflow: hidden;
-      height: 100vh;
-      user-select: none;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { background: #f3f4f6; color: #111827; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
 
-    /* Top Sticky Bar */
-    #topBar {
-      display: none;
-      height: 54px;
-      background: #1a73e8;
-      color: #fff;
-      padding: 0 20px;
-      align-items: center;
-      justify-content: space-between;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
-      position: relative;
-      z-index: 100;
-    }
-    .bar-title { font-weight: 600; font-size: 15px; }
-    .bar-right { display: flex; align-items: center; gap: 16px; }
-    #timerBox {
-      background: #fff;
-      color: #1a73e8;
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: 1px;
-      min-width: 96px;
-      text-align: center;
-    }
-    #timerBox.warning {
-      background: #d93025;
-      color: #fff;
-      animation: pulse 1s infinite;
-    }
-    #tabBadge {
-      background: rgba(255,255,255,0.2);
-      padding: 5px 10px;
-      border-radius: 4px;
-      font-size: 13px;
-      font-weight: 500;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.7; }
-    }
-
-    /* Google Form Iframe */
-    #formContainer {
-      display: none;
-      width: 100%;
-      height: calc(100vh - 54px);
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #fff;
-    }
-
-    /* Start / Lock Overlays */
+    /* Start / Lock Card */
     .overlay {
-      position: fixed;
-      inset: 0;
-      background: #f8f9fa;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 200;
+      position: fixed; inset: 0; background: #f3f4f6;
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999;
     }
     .card {
-      background: #fff;
-      max-width: 460px;
-      width: 100%;
-      padding: 32px;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-      text-align: center;
+      background: #fff; max-width: 480px; width: 100%; border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08); padding: 28px; text-align: center;
     }
-    .card h1 { font-size: 22px; margin-bottom: 10px; color: #202124; }
-    .card p { font-size: 14px; color: #5f6368; line-height: 1.5; margin-bottom: 18px; }
+    .card h1 { font-size: 22px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: #4b5563; margin-bottom: 18px; }
     .rules {
-      text-align: left;
-      background: #f1f3f4;
-      padding: 14px 16px;
-      border-radius: 8px;
-      margin-bottom: 22px;
-      font-size: 13px;
-      color: #3c4043;
+      text-align: left; background: #f9fafb; border: 1px solid #e5e7eb;
+      border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; font-size: 13.5px; color: #374151;
     }
-    .rules li { margin: 6px 0 6px 16px; }
+    .rules li { margin-bottom: 6px; line-height: 1.45; }
+    .rules li.important { color: #b91c1c; font-weight: 600; }
     .btn {
-      background: #1a73e8;
-      color: #fff;
-      border: none;
-      padding: 12px 28px;
-      font-size: 15px;
-      font-weight: 600;
-      border-radius: 6px;
-      cursor: pointer;
-      width: 100%;
-      transition: background 0.2s;
+      width: 100%; background: #2563eb; color: #fff; border: none; border-radius: 8px;
+      padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer;
     }
-    .btn:hover { background: #1557b0; }
+    .btn:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { background: #1d4ed8; }
 
-    /* Tab-switch Warning Modal */
-    #alertModal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.65);
-      align-items: center;
-      justify-content: center;
-      z-index: 300;
+    /* Top Bar */
+    .topbar {
+      height: 54px; background: #1a73e8; color: #fff; display: flex;
+      align-items: center; justify-content: space-between; padding: 0 18px; flex-shrink: 0;
     }
-    #alertModal .card { border-top: 5px solid #d93025; }
-    #alertModal h2 { color: #d93025; margin-bottom: 8px; }
+    .title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badges { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    }
+    .timer-badge {
+      background: #fff; color: #1a73e8; padding: 5px 14px; border-radius: 6px;
+      font-size: 15px; font-weight: 700; min-width: 72px; text-align: center;
+    }
+    .timer-badge.warning {
+      background: #dc2626; color: #fff; animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    /* Reminder Bar for last 5 minutes */
+    .reminder-bar {
+      display: none; background: #fef2f2; color: #b91c1c; text-align: center;
+      font-size: 13px; font-weight: 600; padding: 6px 12px; border-bottom: 1px solid #fecaca;
+    }
+
+    iframe { flex: 1; width: 100%; border: none; background: #fff; }
+    .error-text { color: #dc2626; font-weight: 600; }
   </style>
 </head>
 <body>
 
-  <!-- 1. Start Screen -->
-  <div id="startScreen" class="overlay">
+  <!-- Start Screen -->
+  <div id="startOverlay" class="overlay">
     <div class="card">
-      <h1>Online Timed Assessment</h1>
-      <p id="examMeta">Loading exam details...</p>
+      <h1 id="examTitle">Online Timed Assessment</h1>
+      <p id="examSubtitle">Please read the rules carefully before starting.</p>
       <ul class="rules">
         <li>Exam will open in <strong>Fullscreen mode</strong>.</li>
         <li>Switching tabs or minimizing the window is recorded.</li>
         <li>Copy, paste, and right-click are disabled.</li>
         <li>Form locks automatically when the timer reaches 00:00.</li>
+        <li class="important">⚠️ Please click the <strong>Submit</strong> button before the timer reaches 00:00. Forms are not auto-submitted when time runs out.</li>
       </ul>
-      <button class="btn" onclick="startExam()">Start Exam Now</button>
+      <button id="startBtn" class="btn">Start Exam Now</button>
     </div>
   </div>
 
-  <!-- 2. Top Sticky Timer Bar -->
-  <div id="topBar">
-    <div class="bar-title" id="examTitle">Timed Assessment</div>
-    <div class="bar-right">
-      <div id="tabBadge">Tab Switches: <span id="switchCount">0</span>/<span id="maxSwitches">3</span></div>
-      <div id="timerBox">00:00</div>
-    </div>
-  </div>
-
-  <!-- 3. Embedded Google Form -->
-  <div id="formContainer">
-    <iframe id="formFrame" src="" title="Google Form"></iframe>
-  </div>
-
-  <!-- 4. Tab Switch Warning Modal -->
-  <div id="alertModal">
+  <!-- Lock / End Screen -->
+  <div id="lockOverlay" class="overlay" style="display: none;">
     <div class="card">
-      <h2>Warning! Tab Switch Detected</h2>
-      <p id="alertText">Please do not leave the exam window. Further violations will lock your test.</p>
-      <button class="btn" style="background:#d93025;" onclick="dismissAlert()">Return to Exam</button>
+      <h1 id="lockTitle" class="error-text">Exam Ended</h1>
+      <p id="lockMessage">Your session has been closed.</p>
     </div>
   </div>
 
-  <!-- 5. Time Up / Locked Screen -->
-  <div id="lockScreen" class="overlay" style="display:none;">
-    <div class="card">
-      <h1 id="lockTitle" style="color:#d93025;">Time is Up!</h1>
-      <p id="lockMessage">Your exam session has ended and the form is now locked. Thank you.</p>
+  <!-- Main Exam UI -->
+  <div class="topbar">
+    <div id="topTitle" class="title">Timed Assessment</div>
+    <div class="badges">
+      <div id="switchBadge" class="badge">Tab Switches: 0/3</div>
+      <div id="timerBadge" class="timer-badge">30:00</div>
     </div>
   </div>
+  <div id="reminderBar" class="reminder-bar">
+    ⚠️ Time is almost up! Please click the <strong>Submit</strong> button inside the form before the timer hits 00:00.
+  </div>
+  <iframe id="formFrame" title="Google Form"></iframe>
 
   <script>
     const params = new URLSearchParams(window.location.search);
-    const formUrl = params.get("form") || "";
-    const durationMinutes = Math.max(1, parseInt(params.get("time") || "30", 10));
-    const maxSwitches = Math.max(1, parseInt(params.get("switches") || "3", 10));
-    const title = params.get("title") || "Timed Assessment";
+    const formUrl = params.get("form");
+    const durationMins = parseInt(params.get("time") || "30", 10);
+    const maxSwitches = parseInt(params.get("switches") || "3", 10);
+    const examTitle = params.get("title") || "Online Timed Assessment";
 
-    let timeLeft = durationMinutes * 60;
+    const startOverlay = document.getElementById("startOverlay");
+    const lockOverlay = document.getElementById("lockOverlay");
+    const lockTitle = document.getElementById("lockTitle");
+    const lockMessage = document.getElementById("lockMessage");
+    const startBtn = document.getElementById("startBtn");
+    const formFrame = document.getElementById("formFrame");
+    const timerBadge = document.getElementById("timerBadge");
+    const switchBadge = document.getElementById("switchBadge");
+    const reminderBar = document.getElementById("reminderBar");
+
+    document.getElementById("examTitle").innerText = examTitle;
+    document.getElementById("topTitle").innerText = examTitle;
+    switchBadge.innerText = `Tab Switches: 0/${maxSwitches}`;
+
+    let timeLeft = durationMins * 60;
     let switchCount = 0;
     let timerInterval = null;
     let examActive = false;
 
-    document.getElementById("examTitle").innerText = title;
-    document.getElementById("maxSwitches").innerText = maxSwitches;
-    document.getElementById("examMeta").innerText = formUrl
-      ? `Duration: ${durationMinutes} minutes | Max Allowed Tab Switches: ${maxSwitches}`
-      : "Invalid exam link. Missing Google Form URL.";
-
-    if (!formUrl) {
-      document.querySelector("#startScreen .btn").disabled = true;
-      document.querySelector("#startScreen .btn").style.opacity = "0.5";
-    }
-
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60).toString().padStart(2, "0");
-      const s = (sec % 60).toString().padStart(2, "0");
+    function formatTime(secs) {
+      const m = Math.floor(secs / 60).toString().padStart(2, "0");
+      const s = (secs % 60).toString().padStart(2, "0");
       return `${m}:${s}`;
     }
 
-    function startExam() {
-      if (!formUrl) return;
-      const el = document.documentElement;
-      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    timerBadge.innerText = formatTime(timeLeft);
 
-      document.getElementById("startScreen").style.display = "none";
-      document.getElementById("topBar").style.display = "flex";
-      document.getElementById("formContainer").style.display = "block";
-      document.getElementById("formFrame").src = formUrl;
-      document.getElementById("timerBox").innerText = formatTime(timeLeft);
-
-      examActive = true;
-      timerInterval = setInterval(tick, 1000);
+    if (!formUrl) {
+      document.getElementById("examSubtitle").innerText = "Invalid exam link. Missing Google Form URL.";
+      startBtn.disabled = true;
     }
 
-    function tick() {
-      timeLeft--;
-      const timerBox = document.getElementById("timerBox");
-      timerBox.innerText = formatTime(Math.max(0, timeLeft));
-      if (timeLeft <= 60) timerBox.classList.add("warning");
-      if (timeLeft <= 0) {
-        lockExam("Time is Up!", "Your allotted time has ended. This exam session is now closed.");
-      }
-    }
-
-    function lockExam(heading, msg) {
+    function lockExam(title, msg) {
       examActive = false;
       clearInterval(timerInterval);
-      document.getElementById("formFrame").src = "about:blank";
-      document.getElementById("formContainer").style.display = "none";
-      document.getElementById("topBar").style.display = "none";
-      document.getElementById("alertModal").style.display = "none";
-      document.getElementById("lockTitle").innerText = heading;
-      document.getElementById("lockMessage").innerText = msg;
-      document.getElementById("lockScreen").style.display = "flex";
-
-      if (document.fullscreenElement && document.exitFullscreen) {
+      formFrame.src = "about:blank";
+      lockTitle.innerText = title;
+      lockMessage.innerText = msg;
+      lockOverlay.style.display = "flex";
+      if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
     }
 
-    function handleViolation() {
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerBadge.innerText = formatTime(Math.max(timeLeft, 0));
+
+        // Show warning + blinking red timer in last 5 minutes (or last 60s for short tests)
+        const warnThreshold = Math.min(300, Math.floor((durationMins * 60) / 3) || 60);
+        if (timeLeft <= warnThreshold && timeLeft > 0) {
+          timerBadge.classList.add("warning");
+          reminderBar.style.display = "block";
+        }
+
+        if (timeLeft <= 0) {
+          lockExam("Time's Up!", "The exam timer has reached 00:00 and the form has been closed.");
+        }
+      }, 1000);
+    }
+
+    function recordSwitch() {
       if (!examActive) return;
       switchCount++;
-      document.getElementById("switchCount").innerText = switchCount;
-
+      switchBadge.innerText = `Tab Switches: ${switchCount}/${maxSwitches}`;
       if (switchCount >= maxSwitches) {
         lockExam(
           "Exam Locked (Rule Violation)",
           `You exceeded the maximum allowed tab switches (${maxSwitches}). Your session has been terminated.`
         );
-      } else {
-        document.getElementById("alertText").innerText =
-          `Warning ${switchCount} of ${maxSwitches}: Leaving the exam tab is not allowed. On the next violation, your exam will be locked.`;
-        document.getElementById("alertModal").style.display = "flex";
       }
     }
 
-    function dismissAlert() {
-      document.getElementById("alertModal").style.display = "none";
-      const el = document.documentElement;
-      if (!document.fullscreenElement && el.requestFullscreen) {
-        el.requestFullscreen().catch(() => {});
+    startBtn.addEventListener("click", () => {
+      if (!formUrl) return;
+      examActive = true;
+      startOverlay.style.display = "none";
+      formFrame.src = formUrl;
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
       }
-    }
+      startTimer();
+    });
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) handleViolation();
-    });
-    window.addEventListener("blur", () => {
-      setTimeout(() => {
-        if (document.activeElement && document.activeElement.tagName === "IFRAME") return;
-        handleViolation();
-      }, 100);
+      if (document.hidden) recordSwitch();
     });
 
-    document.addEventListener("contextmenu", e => e.preventDefault());
-    document.addEventListener("copy", e => e.preventDefault());
-    document.addEventListener("cut", e => e.preventDefault());
-    document.addEventListener("paste", e => e.preventDefault());
-    document.addEventListener("keydown", e => {
-      if (
-        (e.ctrlKey && ["c", "v", "x", "u", "s", "p"].includes(e.key.toLowerCase())) ||
-        e.key === "F12"
-      ) {
-        e.preventDefault();
-      }
+    window.addEventListener("blur", () => {
+      if (examActive) recordSwitch();
+    });
+
+    // Block copy, paste, right-click
+    ["contextmenu", "copy", "paste", "cut"].forEach(evt => {
+      document.addEventListener(evt, e => {
+        if (examActive) e.preventDefault();
+      });
     });
   </script>
 </body>
