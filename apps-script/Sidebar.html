@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: Arial, sans-serif; padding: 12px; color: #202124; }
+    h3 { margin: 0 0 10px; font-size: 15px; }
+    h4 { margin: 16px 0 6px; font-size: 13px; border-top: 1px solid #dadce0; padding-top: 12px; }
+    label { font-size: 12px; font-weight: bold; display: block; margin-top: 8px; }
+    input { width: 100%; padding: 7px; margin-top: 3px; box-sizing: border-box; border: 1px solid #dadce0; border-radius: 4px; font-size: 12px; }
+    button { width: 100%; padding: 8px; margin-top: 10px; background: #1a73e8; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+    button:hover { background: #1557b0; }
+    .badge { display: inline-block; padding: 2px 6px; font-size: 10px; border-radius: 4px; background: #e8f0fe; color: #1967d2; font-weight: bold; }
+    .link-box { margin-top: 8px; display: none; }
+    .pro-box { margin-top: 16px; padding: 10px; background: #f1f3f4; border-radius: 6px; border: 1px solid #dadce0; }
+    .status { font-size: 11px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h3>Form Timer & Limiter <span id="planBadge" class="badge">FREE</span></h3>
+
+  <label>Exam Duration (Minutes)</label>
+  <input type="number" id="durationMins" value="30" min="1" />
+  <label>Max Allowed Tab Switches</label>
+  <input type="number" id="maxSwitches" value="3" min="1" />
+  <button onclick="makeLink()">Generate Timed Exam Link</button>
+  <div id="linkBox" class="link-box">
+    <input type="text" id="generatedLink" readonly />
+    <button style="background:#5f6368;" onclick="copyLink()">Copy Link</button>
+  </div>
+
+  <h4>Form Limiter</h4>
+  <label>Max Responses (Free: max 50)</label>
+  <input type="number" id="maxResponses" placeholder="e.g. 50" />
+  <label>Auto-Close Date & Time</label>
+  <input type="datetime-local" id="closeDate" />
+  <button onclick="saveSettings()">Save Limiter Settings</button>
+  <div id="saveStatus" class="status"></div>
+
+  <div class="pro-box">
+    <label style="margin-top:0;">Pro License Key ($30/yr)</label>
+    <input type="text" id="licenseKey" placeholder="Paste Gumroad key..." />
+    <button style="background:#188038;" onclick="verifyLicense()">Activate Pro</button>
+    <div id="licenseStatus" class="status"></div>
+    <p style="font-size:11px; margin:8px 0 0;">
+      <a href="https://YOUR_SITE.pages.dev" target="_blank">Get Pro License Key ($30/yr)</a>
+    </p>
+  </div>
+
+  <script>
+    google.script.run.withSuccessHandler(res => {
+      if (res.isPro) setProUI();
+    }).getLicenseStatus();
+
+    function setProUI() {
+      const b = document.getElementById("planBadge");
+      b.innerText = "PRO";
+      b.style.background = "#ceead6";
+      b.style.color = "#137333";
+    }
+
+    function makeLink() {
+      const mins = document.getElementById("durationMins").value;
+      const sw = document.getElementById("maxSwitches").value;
+      google.script.run.withSuccessHandler(res => {
+        if (res.success) {
+          document.getElementById("generatedLink").value = res.link;
+          document.getElementById("linkBox").style.display = "block";
+        }
+      }).generateTimedLink(mins, sw);
+    }
+
+    function copyLink() {
+      const inp = document.getElementById("generatedLink");
+      inp.select();
+      document.execCommand("copy");
+    }
+
+    function saveSettings() {
+      const maxResp = document.getElementById("maxResponses").value;
+      const closeDate = document.getElementById("closeDate").value;
+      document.getElementById("saveStatus").innerText = "Saving...";
+      google.script.run.withSuccessHandler(res => {
+        const el = document.getElementById("saveStatus");
+        el.innerText = res.message;
+        el.style.color = res.success ? "#137333" : "#d93025";
+      }).saveLimiterSettings(maxResp, closeDate);
+    }
+
+    function verifyLicense() {
+      const key = document.getElementById("licenseKey").value;
+      document.getElementById("licenseStatus").innerText = "Verifying...";
+      google.script.run.withSuccessHandler(res => {
+        const el = document.getElementById("licenseStatus");
+        el.innerText = res.message;
+        el.style.color = res.valid ? "#137333" : "#d93025";
+        if (res.valid) setProUI();
+      }).verifyGumroadLicense(key);
+    }
+  </script>
+</body>
+</html>
